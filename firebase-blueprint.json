@@ -1,0 +1,489 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Karobar user profile and monthly budget settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Display name shown in the dashboard greeting and profile header."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email address (private to owner)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "monthlyBudget": {
+          "type": "number",
+          "description": "User's monthly spending budget target in NPR."
+        },
+        "seededStarterData": {
+          "type": "boolean",
+          "description": "Whether initial Nepali starter ledger data has been seeded for this account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on profile updates."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "monthlyBudget",
+        "seededStarterData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A single income or expense ledger entry owned by a Karobar user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the transaction owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short description or merchant name for the transaction."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive transaction amount in NPR."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["INCOME", "EXPENSE"],
+          "description": "Direction of cash flow."
+        },
+        "category": {
+          "type": "string",
+          "description": "TransactionCategory enum name (e.g. FOOD, SALARY, RENT)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional user memo for the transaction."
+        },
+        "timestamp": {
+          "type": "integer",
+          "description": "Transaction occurrence epoch timestamp in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "amount",
+        "type",
+        "category",
+        "note",
+        "timestamp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "A Bachat savings milestone tracked by a Karobar user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the goal owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Goal title such as Emergency Fund or Annapurna Base Camp Trek."
+        },
+        "targetAmount": {
+          "type": "number",
+          "description": "Target savings amount in NPR."
+        },
+        "savedAmount": {
+          "type": "number",
+          "description": "Amount saved so far in NPR."
+        },
+        "iconName": {
+          "type": "string",
+          "description": "Icon identifier (shield, mountain, temple, home, education, laptop)."
+        },
+        "deadlineLabel": {
+          "type": "string",
+          "description": "Human-readable milestone label (e.g. Autumn Season)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "targetAmount",
+        "savedAmount",
+        "iconName",
+        "deadlineLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "A savings, bill, or custom financial reminder scheduled by a Karobar user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reminder owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short title for the reminder (e.g. Monthly Bachat Deposit)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note or checklist detail."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Optional NPR amount associated with the reminder (0 if general reminder)."
+        },
+        "triggerAtMillis": {
+          "type": "integer",
+          "description": "Scheduled notification epoch timestamp in milliseconds."
+        },
+        "repeatInterval": {
+          "type": "string",
+          "enum": ["ONCE", "DAILY", "WEEKLY", "MONTHLY"],
+          "description": "Recurrence interval for the reminder."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["SAVINGS", "BILL", "BUDGET", "GENERAL"],
+          "description": "Type of reminder."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the reminder notification is currently enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "note",
+        "amount",
+        "triggerAtMillis",
+        "repeatInterval",
+        "category",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Udharo": {
+      "title": "Udharo",
+      "description": "A personal Udharo / Len-Den lending or borrowing record tracked by a Karobar user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the Udharo record owner."
+        },
+        "personName": {
+          "type": "string",
+          "description": "Name of the friend, colleague, or contact involved in the loan."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive amount in NPR."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["LENT", "BORROWED"],
+          "description": "LENT = To receive back; BORROWED = To pay back."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional memo or context (e.g. Trek tickets, Lunch split)."
+        },
+        "timestamp": {
+          "type": "integer",
+          "description": "Record epoch timestamp in milliseconds."
+        },
+        "settled": {
+          "type": "boolean",
+          "description": "Whether the Udharo balance has been settled."
+        },
+        "paidAmount": {
+          "type": "number",
+          "description": "Amount partially or fully repaid so far in NPR (0 to amount)."
+        },
+        "loggedToLedger": {
+          "type": "boolean",
+          "description": "Whether a settlement or repayment transaction has already been logged in the Ledger."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "personName",
+        "amount",
+        "direction",
+        "note",
+        "timestamp",
+        "settled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecurringItem": {
+      "title": "RecurringItem",
+      "description": "A recurring monthly bill, rent, subscription, or regular income template tracked by a Karobar user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recurring item owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short label such as Room Rent, WorldLink Fiber, or Monthly Salary."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive recurring amount in NPR."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["INCOME", "EXPENSE"],
+          "description": "Direction of cash flow."
+        },
+        "category": {
+          "type": "string",
+          "description": "TransactionCategory enum name."
+        },
+        "dayOfMonth": {
+          "type": "integer",
+          "description": "Expected day of the month (1-31) when this bill or income occurs."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this recurring template is active."
+        },
+        "lastLoggedMonthKey": {
+          "type": "string",
+          "description": "Month key (e.g. AD-2026-11 or BS-2083-08) when this item was last logged into the Ledger."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "amount",
+        "type",
+        "category",
+        "dayOfMonth",
+        "note",
+        "active",
+        "lastLoggedMonthKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CategoryBudget": {
+      "title": "CategoryBudget",
+      "description": "Monthly spending cap for a specific expense category.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the budget owner."
+        },
+        "category": {
+          "type": "string",
+          "description": "TransactionCategory enum name (e.g. FOOD, TRANSPORT, RENT)."
+        },
+        "limitAmount": {
+          "type": "number",
+          "description": "Positive monthly spending cap in NPR for this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "limitAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "User rating and app feedback submitted from the Rate & Feedback sheet.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitting user."
+        },
+        "userName": {
+          "type": "string",
+          "description": "Display name of the submitting user."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "helpfulness": {
+          "type": "string",
+          "enum": [
+            "NOT_HELPFUL",
+            "SLIGHTLY_HELPFUL",
+            "SOMEWHAT_HELPFUL",
+            "HELPFUL",
+            "VERY_HELPFUL"
+          ],
+          "description": "Self-reported helpfulness level of the app."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["BUG", "IDEA", "DESIGN", "OTHER"],
+          "description": "Feedback category."
+        },
+        "message": {
+          "type": "string",
+          "description": "Optional user feedback text (max 500 characters)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional reply-to email address (max 160 characters)."
+        },
+        "appVersion": {
+          "type": "string",
+          "description": "Karobar app version string at the time of submission."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on submission."
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "rating",
+        "helpfulness",
+        "category",
+        "message",
+        "email",
+        "appVersion",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and budget settings isolated by Firebase Auth UID."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User-scoped income and expense ledger entries."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "User-scoped Bachat savings goals."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "User-scoped savings, bill, and general financial reminders."
+    },
+    "/users/{userId}/udharo/{udharoId}": {
+      "schema": { "$ref": "#/entities/Udharo" },
+      "description": "User-scoped Udharo / Len-Den lending and borrowing entries."
+    },
+    "/users/{userId}/recurring/{recurringId}": {
+      "schema": { "$ref": "#/entities/RecurringItem" },
+      "description": "User-scoped recurring monthly bills and regular income templates."
+    },
+    "/users/{userId}/categoryBudgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/CategoryBudget" },
+      "description": "User-scoped per-category monthly spending budgets."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Authenticated user feedback submissions readable by the verified app admin and submission author."
+    }
+  }
+}

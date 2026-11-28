@@ -1,0 +1,512 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'samraeen69@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidTransactionCategory(cat) {
+      return cat in [
+        'FOOD', 'GROCERIES', 'TRANSPORT', 'RENT', 'SHOPPING',
+        'HEALTH', 'EDUCATION', 'ENTERTAINMENT', 'SAVINGS_TRANSFER', 'OTHER_EXPENSE',
+        'SALARY', 'FREELANCE', 'BUSINESS', 'REMITTANCE', 'INVESTMENT',
+        'GIFT', 'OPENING_BALANCE'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 &&
+             data.fullName.size() <= 80 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.monthlyBudget is number &&
+             data.monthlyBudget >= 1000 &&
+             data.monthlyBudget <= 1000000000 &&
+             data.seededStarterData is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 120 &&
+             data.amount is number &&
+             data.amount > 0 &&
+             data.amount <= 1000000000 &&
+             data.type is string &&
+             data.type in ['INCOME', 'EXPENSE'] &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 40 &&
+             isValidTransactionCategory(data.category) &&
+             data.note is string &&
+             data.note.size() <= 500 &&
+             data.timestamp is int &&
+             data.timestamp >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavingsGoal(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.targetAmount is number &&
+             data.targetAmount > 0 &&
+             data.targetAmount <= 1000000000 &&
+             data.savedAmount is number &&
+             data.savedAmount >= 0 &&
+             data.savedAmount <= 1000000000 &&
+             data.iconName is string &&
+             data.iconName.size() >= 1 &&
+             data.iconName.size() <= 30 &&
+             data.deadlineLabel is string &&
+             data.deadlineLabel.size() <= 60 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.note is string &&
+             data.note.size() <= 300 &&
+             data.amount is number &&
+             data.amount >= 0 &&
+             data.amount <= 1000000000 &&
+             data.triggerAtMillis is int &&
+             data.triggerAtMillis >= 0 &&
+             data.repeatInterval is string &&
+             data.repeatInterval in ['ONCE', 'DAILY', 'WEEKLY', 'MONTHLY'] &&
+             data.category is string &&
+             data.category in ['SAVINGS', 'BILL', 'BUDGET', 'GENERAL'] &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUdharo(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.personName is string &&
+             data.personName.size() >= 1 &&
+             data.personName.size() <= 80 &&
+             data.amount is number &&
+             data.amount > 0 &&
+             data.amount <= 1000000000 &&
+             data.direction is string &&
+             data.direction in ['LENT', 'BORROWED'] &&
+             data.note is string &&
+             data.note.size() <= 300 &&
+             data.timestamp is int &&
+             data.timestamp >= 0 &&
+             data.settled is bool &&
+             (!('paidAmount' in data) || (data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.amount)) &&
+             (!('loggedToLedger' in data) || data.loggedToLedger is bool) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRecurringItem(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 120 &&
+             data.amount is number &&
+             data.amount > 0 &&
+             data.amount <= 1000000000 &&
+             data.type is string &&
+             data.type in ['INCOME', 'EXPENSE'] &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 40 &&
+             isValidTransactionCategory(data.category) &&
+             data.dayOfMonth is int &&
+             data.dayOfMonth >= 1 &&
+             data.dayOfMonth <= 31 &&
+             data.note is string &&
+             data.note.size() <= 300 &&
+             data.active is bool &&
+             data.lastLoggedMonthKey is string &&
+             data.lastLoggedMonthKey.size() <= 24 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCategoryBudget(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 40 &&
+             isValidTransactionCategory(data.category) &&
+             data.limitAmount is number &&
+             data.limitAmount > 0 &&
+             data.limitAmount <= 1000000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFeedback(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userName is string &&
+             data.userName.size() >= 1 &&
+             data.userName.size() <= 80 &&
+             data.rating is int &&
+             data.rating >= 1 &&
+             data.rating <= 5 &&
+             data.helpfulness is string &&
+             data.helpfulness in [
+               'NOT_HELPFUL', 'SLIGHTLY_HELPFUL', 'SOMEWHAT_HELPFUL', 'HELPFUL', 'VERY_HELPFUL'
+             ] &&
+             data.category is string &&
+             data.category in ['BUG', 'IDEA', 'DESIGN', 'OTHER'] &&
+             data.message is string &&
+             data.message.size() <= 500 &&
+             data.email is string &&
+             data.email.size() <= 160 &&
+             data.appVersion is string &&
+             data.appVersion.size() >= 1 &&
+             data.appVersion.size() <= 30 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // User profile document (private PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'monthlyBudget',
+                         'seededStarterData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'photoUrl',
+                         'monthlyBudget', 'seededStarterData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update display name / budget
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'monthlyBudget', 'updatedAt'
+                         ]) ||
+                         // Action: Sync Google account email/photo or mark starter data seeded
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'email', 'photoUrl', 'seededStarterData', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // User-scoped transactions subcollection
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(transactionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'amount', 'type',
+                           'category', 'note', 'timestamp', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'amount', 'type',
+                           'category', 'note', 'timestamp', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTransaction(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(transactionId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Edit transaction details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'amount', 'type', 'category', 'note', 'timestamp', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(transactionId);
+      }
+
+      // User-scoped Bachat savings goals subcollection
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(goalId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'targetAmount', 'savedAmount',
+                           'iconName', 'deadlineLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'targetAmount', 'savedAmount',
+                           'iconName', 'deadlineLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSavingsGoal(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(goalId) &&
+                         isValidSavingsGoal(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Deposit savings into goal
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'savedAmount', 'updatedAt'
+                           ]) ||
+                           // Action: Edit goal details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'targetAmount', 'savedAmount', 'iconName', 'deadlineLabel', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+      }
+
+      // User-scoped savings, bill & custom reminders subcollection
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(reminderId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'note', 'amount', 'triggerAtMillis',
+                           'repeatInterval', 'category', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'note', 'amount', 'triggerAtMillis',
+                           'repeatInterval', 'category', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidReminder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(reminderId) &&
+                         isValidReminder(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Toggle reminder active state
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'active', 'updatedAt'
+                           ]) ||
+                           // Action: Edit reminder details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'note', 'amount', 'triggerAtMillis',
+                             'repeatInterval', 'category', 'active', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(reminderId);
+      }
+
+      // User-scoped Udharo / Len-Den (lending & borrowing) subcollection
+      match /udharo/{udharoId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(udharoId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(udharoId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'personName', 'amount', 'direction',
+                           'note', 'timestamp', 'settled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'personName', 'amount', 'direction',
+                           'note', 'timestamp', 'settled', 'paidAmount', 'loggedToLedger',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUdharo(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(udharoId) &&
+                         isValidUdharo(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Mark Udharo settled / unsettled or record partial payment
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'settled', 'paidAmount', 'loggedToLedger', 'updatedAt'
+                           ]) ||
+                           // Action: Edit Udharo details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'personName', 'amount', 'direction', 'note', 'timestamp',
+                             'settled', 'paidAmount', 'loggedToLedger', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(udharoId);
+      }
+
+      // User-scoped recurring monthly bills & regular income subcollection
+      match /recurring/{recurringId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(recurringId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recurringId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'amount', 'type', 'category',
+                           'dayOfMonth', 'note', 'active', 'lastLoggedMonthKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'amount', 'type', 'category',
+                           'dayOfMonth', 'note', 'active', 'lastLoggedMonthKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidRecurringItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recurringId) &&
+                         isValidRecurringItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Toggle active state
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'active', 'updatedAt'
+                           ]) ||
+                           // Action: Mark logged for current month
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'lastLoggedMonthKey', 'updatedAt'
+                           ]) ||
+                           // Action: Edit recurring item details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'amount', 'type', 'category', 'dayOfMonth',
+                             'note', 'active', 'lastLoggedMonthKey', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(recurringId);
+      }
+
+      // User-scoped category-wise monthly budgets subcollection
+      match /categoryBudgets/{budgetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(budgetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(budgetId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'limitAmount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'limitAmount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCategoryBudget(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(budgetId) &&
+                         isValidCategoryBudget(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'category', 'limitAmount', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(budgetId);
+      }
+    }
+
+    // Authenticated user feedback submissions (admin-readable inbox, immutable after creation)
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) &&
+                    (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(feedbackId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'userName', 'rating', 'helpfulness',
+                         'category', 'message', 'email', 'appVersion', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userName', 'rating', 'helpfulness',
+                         'category', 'message', 'email', 'appVersion', 'createdAt'
+                       ]) &&
+                       isValidFeedback(incoming());
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(feedbackId);
+    }
+  }
+}

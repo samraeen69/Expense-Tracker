@@ -1,0 +1,6 @@
+{
+  "name": "Karobar",
+  "description": "Nepali banknote-inspired personal finance and expense tracker to manage income, expenses, budgets, and savings goals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
