@@ -1,4 +1,4 @@
-name: Build Finance Tiger APK
+name: Build Finance Tracker APK
 
 on:
   workflow_dispatch:
@@ -27,12 +27,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle assembleDebug
+          
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Finance-Tiger-APK
+          name: Finance-Tracker-APK
           path: app/build/outputs/apk/debug/*.apk
